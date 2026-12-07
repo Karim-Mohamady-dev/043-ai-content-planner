@@ -1,308 +1,364 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarBlank, CaretLeft, CaretRight, MagnifyingGlass, PencilSimple, Plus, Trash, X } from '@phosphor-icons/react'
-import { loadLang, saveLang, t, type Lang } from './i18n'
+import { en, ar } from './i18n'
 
-type Status = 'idea' | 'draft' | 'scheduled' | 'published'
-type Post = { id: string; title: string; caption: string; platform: string; status: Status; date: string; demo?: boolean }
-const KEY = 'planpost-posts-v1'
-const PLATFORMS = ['Instagram', 'X', 'LinkedIn', 'YouTube', 'TikTok']
-const STATUSES: Status[] = ['idea', 'draft', 'scheduled', 'published']
+type Lang = 'en' | 'ar'
+type LegalKey = 'privacy' | 'terms'
 
-function iso(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-function seed(): Post[] {
-  const today = new Date()
-  const at = (offset: number) => { const d = new Date(today); d.setDate(d.getDate() + offset); return iso(d) }
-  return [
-    { id: 'demo-1', title: 'Morning routine tips', caption: 'Three small habits that make mornings calmer.', platform: 'Instagram', status: 'scheduled', date: at(1), demo: true },
-    { id: 'demo-2', title: 'Behind the scenes', caption: 'A look at how we prepare the weekly video.', platform: 'YouTube', status: 'draft', date: at(3), demo: true },
-    { id: 'demo-3', title: 'Quick poll about topics', caption: 'Which topic should we cover next week?', platform: 'X', status: 'idea', date: at(5), demo: true },
-    { id: 'demo-4', title: 'New product walkthrough', caption: 'A short tour of the new features.', platform: 'LinkedIn', status: 'published', date: at(-2), demo: true },
-  ]
-}
-function load(): Post[] {
+const LANG_KEY = 'lang-043-planner'
+const COOKIE_KEY = 'cookie-043-planner'
+
+function readLang(): Lang {
   try {
-    const raw = localStorage.getItem(KEY)
-    if (!raw) return seed()
-    return JSON.parse(raw) as Post[]
+    return localStorage.getItem(LANG_KEY) === 'ar' ? 'ar' : 'en'
   } catch {
-    return seed()
+    return 'en'
   }
+}
+
+function Arrow() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" className="rtl:-scale-x-100">
+      <path d="M5 12h13M12 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+const CH_COLOR: Record<string, string> = {
+  Instagram: 'bg-[#ffe9f3] text-[#a8316b]',
+  LinkedIn: 'bg-[#e6f0ff] text-[#1e4f9c]',
+  Email: 'bg-[#fff2dd] text-[#8a5a12]',
+  Blog: 'bg-[#e9f7ee] text-[#1f6b3d]',
+  'إنستجرام': 'bg-[#ffe9f3] text-[#a8316b]',
+  'لينكدإن': 'bg-[#e6f0ff] text-[#1e4f9c]',
+  'بريد': 'bg-[#fff2dd] text-[#8a5a12]',
+  'مدونة': 'bg-[#e9f7ee] text-[#1f6b3d]',
+}
+
+const STATE_COLOR: Record<string, string> = {
+  Scheduled: 'bg-violet text-white',
+  Drafted: 'bg-char/8 text-char/70',
+  Idea: 'bg-lime/60 text-[#3c4a12]',
+  'مجدول': 'bg-violet text-white',
+  'مسودة': 'bg-char/8 text-char/70',
+  'فكرة': 'bg-lime/60 text-[#3c4a12]',
 }
 
 export default function App() {
-  const [lang, setLang] = useState<Lang>(loadLang)
-  const tr = (k: string) => t(lang, k)
-  const [posts, setPosts] = useState<Post[]>(load)
-  const [search, setSearch] = useState('')
-  const [platform, setPlatform] = useState('all')
-  const [status, setStatus] = useState('all')
-  const [month, setMonth] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() } })
-  const [selectedDay, setSelectedDay] = useState(iso(new Date()))
-  const [formOpen, setFormOpen] = useState(false)
-  const [editing, setEditing] = useState<Post | null>(null)
-  const [title, setTitle] = useState('')
-  const [caption, setCaption] = useState('')
-  const [fPlatform, setFPlatform] = useState(PLATFORMS[0])
-  const [fStatus, setFStatus] = useState<Status>('idea')
-  const [fDate, setFDate] = useState(iso(new Date()))
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
-  const [legal, setLegal] = useState<'privacy' | 'terms' | null>(null)
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
+  const [lang, setLang] = useState<Lang>(readLang)
+  const [legal, setLegal] = useState<LegalKey | null>(null)
+  const [cookie, setCookie] = useState(false)
+  const t = useMemo(() => (lang === 'en' ? en : ar), [lang])
 
   useEffect(() => {
-    document.documentElement.lang = lang
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
-    saveLang(lang)
-  }, [lang])
-  useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(posts)) } catch { /* ignore */ }
-  }, [posts])
-
-  const filtered = useMemo(() => posts.filter((p) =>
-    (platform === 'all' || p.platform === platform) &&
-    (status === 'all' || p.status === status) &&
-    (!search.trim() || `${p.title} ${p.caption}`.toLowerCase().includes(search.trim().toLowerCase()))
-  ), [posts, search, platform, status])
-
-  const dayPosts = useMemo(() => filtered.filter((p) => p.date === selectedDay), [filtered, selectedDay])
-  const stats = useMemo(() => ({
-    total: posts.length,
-    ideas: posts.filter((p) => p.status === 'idea').length,
-    drafts: posts.filter((p) => p.status === 'draft').length,
-    scheduled: posts.filter((p) => p.status === 'scheduled').length,
-    published: posts.filter((p) => p.status === 'published').length,
-  }), [posts])
-
-  const days = useMemo(() => {
-    const first = new Date(month.y, month.m, 1)
-    const startDay = first.getDay()
-    const count = new Date(month.y, month.m + 1, 0).getDate()
-    const cells: (number | null)[] = Array.from({ length: startDay }, () => null)
-    for (let d = 1; d <= count; d++) cells.push(d)
-    return cells
-  }, [month])
-  const monthName = new Date(month.y, month.m, 1).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' })
-  const countOn = (day: number) => posts.filter((p) => p.date === iso(new Date(month.y, month.m, day))).length
-
-  function shiftMonth(delta: number) {
-    setMonth((cur) => {
-      const d = new Date(cur.y, cur.m + delta, 1)
-      return { y: d.getFullYear(), m: d.getMonth() }
-    })
-  }
-  function openNew() {
-    setEditing(null); setTitle(''); setCaption(''); setFPlatform(PLATFORMS[0]); setFStatus('idea'); setFDate(selectedDay); setError(''); setFormOpen(true)
-  }
-  function openEdit(p: Post) {
-    setEditing(p); setTitle(p.title); setCaption(p.caption); setFPlatform(p.platform); setFStatus(p.status); setFDate(p.date); setError(''); setFormOpen(true)
-  }
-  function savePost() {
-    if (!title.trim()) { setError(tr('titleRequired')); return }
-    if (editing) {
-      setPosts((ps) => ps.map((p) => p.id === editing.id ? { ...p, title: title.trim(), caption, platform: fPlatform, status: fStatus, date: fDate } : p))
-    } else {
-      setPosts((ps) => [{ id: `${Date.now()}`, title: title.trim(), caption, platform: fPlatform, status: fStatus, date: fDate }, ...ps])
+    const html = document.documentElement
+    html.lang = lang
+    html.dir = lang === 'ar' ? 'rtl' : 'ltr'
+    document.title = t.meta.title
+    try {
+      localStorage.setItem(LANG_KEY, lang)
+    } catch {
+      /* noop */
     }
-    setFormOpen(false); setNotice(tr('saved'))
-  }
-  function statusStyle(s: Status) {
-    return s === 'published' ? 'bg-green-100 text-green-800' : s === 'scheduled' ? 'bg-teal-100 text-teal-800' : s === 'draft' ? 'bg-amber-100 text-amber-800' : 'bg-neutral-100 text-neutral-700'
+  }, [lang, t])
+
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem(COOKIE_KEY)) setCookie(true)
+    } catch {
+      setCookie(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLegal(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const dismiss = () => {
+    setCookie(false)
+    try {
+      localStorage.setItem(COOKIE_KEY, '1')
+    } catch {
+      /* noop */
+    }
   }
 
   return (
-    <div className="min-h-screen">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:px-4 focus:py-2 focus:text-sm">{tr('skipToContent')}</a>
-      <header className="bg-[#181818] text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+    <div className="min-h-screen bg-fog text-char">
+      <a href="#features" className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:bg-char focus:px-4 focus:py-2 focus:text-white">{t.nav.skip}</a>
+
+      <header className="border-b border-char/10 bg-fog/85 backdrop-blur sticky top-0 z-30">
+        <div className="wrap flex items-center justify-between gap-6 py-3.5">
+          <a href="#top" className="flex items-center gap-2.5">
+            <span className="grid h-7 w-7 place-items-center rounded-md bg-char">
+              <span className="h-2.5 w-2.5 rounded-sm bg-lime" />
+            </span>
+            <span className="font-display text-[1.05rem] font-medium">{t.brand}</span>
+          </a>
+          <nav className="hidden items-center gap-7 text-[0.86rem] text-char-soft md:flex">
+            <a href="#week" className="transition hover:text-char">{t.nav.plan}</a>
+            <a href="#features" className="transition hover:text-char">{t.nav.features}</a>
+            <a href="#pricing" className="transition hover:text-char">{t.nav.pricing}</a>
+          </nav>
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F766E]"><CalendarBlank size={20} weight="bold" /></span>
-            <div>
-              <p className="text-base font-semibold leading-6">{tr('appName')}</p>
-              <p className="text-xs font-medium leading-4 text-neutral-400">{tr('appTagline')}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2" role="group" aria-label={tr('language')}>
-            <button type="button" onClick={() => setLang('en')} aria-pressed={lang === 'en'} className={`rounded-lg px-3 py-2 text-sm font-semibold duration-300 ${lang === 'en' ? 'bg-white text-[#181818]' : 'bg-[#272727] text-white'}`}>English</button>
-            <button type="button" onClick={() => setLang('ar')} aria-pressed={lang === 'ar'} className={`rounded-lg px-3 py-2 text-sm font-semibold duration-300 ${lang === 'ar' ? 'bg-white text-[#181818]' : 'bg-[#272727] text-white'}`}>العربية</button>
+            <button onClick={() => setLang(lang === 'en' ? 'ar' : 'en')} className="text-[0.7rem] tracking-[0.14em] uppercase text-char-soft transition hover:text-char rtl:tracking-normal" aria-label={t.nav.language}>{lang === 'en' ? 'العربية' : 'EN'}</button>
+            <a href="#pricing" className="btn btn-violet hidden !px-4 !py-2 text-[0.82rem] sm:inline-flex">{t.nav.start}</a>
           </div>
         </div>
       </header>
 
-      <main id="main" className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-        <section className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <span className="inline-block rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-semibold text-[#0F766E]">{tr('demoLabel')}</span>
-            <h1 className="mt-4 text-4xl font-semibold leading-10 sm:text-5xl sm:leading-none">{tr('appName')}</h1>
-            <p className="mt-4 max-w-[680px] text-base font-medium leading-6 text-neutral-600">{tr('demoNote')}</p>
+      {/* hero */}
+      <section id="top" className="relative overflow-hidden">
+        <div className="wrap grid items-center gap-10 py-12 md:grid-cols-[1fr_1.05fr] md:gap-14 md:py-16">
+          <div className="rise">
+            <p className="kicker">{t.hero.kicker}</p>
+            <h1 className="display mt-4">
+              {t.hero.title1}
+              <br />
+              {t.hero.title2}
+              <br />
+              <span className="text-violet">{t.hero.title3}</span>
+            </h1>
+            <p className="mt-5 max-w-md text-[0.98rem] leading-relaxed text-char-soft">{t.hero.lead}</p>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <a href="#pricing" className="btn btn-violet">{t.hero.cta}<Arrow /></a>
+              <a href="#week" className="btn btn-outline">{t.hero.secondary}</a>
+            </div>
+            <p className="mt-4 text-[0.78rem] text-char-soft">{t.hero.note}</p>
           </div>
-          <button type="button" onClick={openNew} className="flex items-center gap-2 rounded-xl bg-[#0F766E] px-3 py-2 text-base font-semibold text-white duration-300 hover:bg-[#0B5E57]"><Plus size={18} weight="bold" /> {tr('newPost')}</button>
-        </section>
 
-        <section className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-5" aria-label={tr('statsTotal')}>
-          {[[tr('statsTotal'), stats.total], [tr('statsIdeas'), stats.ideas], [tr('statsDraft'), stats.drafts], [tr('statsScheduled'), stats.scheduled], [tr('statsPublished'), stats.published]].map(([label, value]) => (
-            <div key={label} className="rounded-2xl border border-neutral-200 bg-white p-4">
-              <p className="text-2xl font-semibold leading-8">{value}</p>
-              <p className="text-sm font-medium text-neutral-500">{label}</p>
+          {/* calendar mock */}
+          <div className="panel rise overflow-hidden shadow-[0_30px_70px_-50px_rgba(20,22,26,0.6)]">
+            <div className="flex items-center justify-between gap-3 border-b border-char/8 px-4 py-3">
+              <span className="text-[0.72rem] font-medium text-char-soft">{t.hero.badge}</span>
+              <span className="chip bg-violet-soft text-violet">{t.cal.idea}</span>
             </div>
-          ))}
-        </section>
-
-        <section className="mt-8 flex flex-wrap items-center gap-3" aria-label={tr('filter')}>
-          <div className="relative min-w-0 flex-1">
-            <MagnifyingGlass size={18} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-neutral-400" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr('searchPlaceholder')} aria-label={tr('searchPlaceholder')} className="w-full rounded-xl border border-neutral-300 bg-white py-2 pe-3 ps-10 text-base" />
-          </div>
-          <select value={platform} onChange={(e) => setPlatform(e.target.value)} aria-label={tr('platform')} className="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-medium">
-            <option value="all">{tr('allPlatforms')}</option>
-            {PLATFORMS.map((p) => <option key={p} value={p}>{p}</option>)}
-          </select>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label={tr('status')} className="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-medium">
-            <option value="all">{tr('allStatuses')}</option>
-            {STATUSES.map((s) => <option key={s} value={s}>{tr(s)}</option>)}
-          </select>
-          {(search || platform !== 'all' || status !== 'all') && (
-            <button type="button" onClick={() => { setSearch(''); setPlatform('all'); setStatus('all') }} className="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold">{tr('clearFilters')}</button>
-          )}
-        </section>
-        {notice && <p className="mt-4 text-sm font-medium text-green-700">{notice}</p>}
-
-        <div className="mt-8 grid gap-8 lg:grid-cols-2">
-          <section className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6" aria-label={tr('calendar')}>
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold leading-7">{monthName}</h2>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => shiftMonth(-1)} aria-label={tr('prevMonth')} className="rounded-lg border border-neutral-300 p-2 duration-300 hover:bg-neutral-100"><CaretLeft size={18} /></button>
-                <button type="button" onClick={() => shiftMonth(1)} aria-label={tr('nextMonth')} className="rounded-lg border border-neutral-300 p-2 duration-300 hover:bg-neutral-100"><CaretRight size={18} /></button>
-              </div>
-            </div>
-            <div className="mt-4 grid grid-cols-7 gap-2 text-center text-xs font-semibold text-neutral-500">
-              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => <span key={d}>{d}</span>)}
-            </div>
-            <div className="mt-2 grid grid-cols-7 gap-2">
-              {days.map((d, i) => {
-                if (d === null) return <span key={`e-${i}`} />
-                const dateStr = iso(new Date(month.y, month.m, d))
-                const n = countOn(d)
-                const active = selectedDay === dateStr
-                return (
-                  <button key={dateStr} type="button" onClick={() => setSelectedDay(dateStr)} aria-pressed={active} className={`flex min-h-12 flex-col items-center justify-center rounded-xl border px-1 py-2 text-sm font-semibold duration-300 ${active ? 'border-[#0F766E] bg-[#0F766E] text-white' : 'border-neutral-200 bg-white hover:bg-neutral-50'}`}>
-                    {d}
-                    {n > 0 && <span className={`mt-1 rounded-full px-2 text-xs ${active ? 'bg-white/25 text-white' : 'bg-teal-100 text-teal-800'}`}>{n}</span>}
-                  </button>
-                )
-              })}
-            </div>
-            <p className="mt-4 text-sm text-neutral-500">{tr('date')}: {selectedDay}</p>
-          </section>
-
-          <section className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6" aria-label={tr('content')}>
-            <h2 className="text-xl font-semibold leading-7">{tr('content')}</h2>
-            {dayPosts.length === 0 ? (
-              <div className="mt-4 rounded-xl bg-neutral-50 p-8 text-center">
-                <CalendarBlank size={32} className="mx-auto text-neutral-400" />
-                <p className="mt-4 text-base font-medium text-neutral-600">{filtered.length === 0 ? tr('emptyTitle') : tr('noPostsDay')}</p>
-                <p className="mt-2 text-sm text-neutral-500">{tr('emptyBody')}</p>
-                <button type="button" onClick={openNew} className="mt-4 rounded-xl bg-[#0F766E] px-3 py-2 text-sm font-semibold text-white">{tr('addPost')}</button>
-              </div>
-            ) : (
-              <ul className="mt-4 space-y-3">
-                {dayPosts.map((p) => (
-                  <li key={p.id} className="rounded-xl border border-neutral-200 p-4">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="text-base font-semibold leading-6">{p.title}</p>
-                        <p className="mt-1 text-sm leading-5 text-neutral-600">{p.caption}</p>
-                        <p className="mt-2 text-xs text-neutral-500">{p.platform} · {p.date}</p>
+            <div className="grid grid-cols-5 gap-2 p-3 sm:p-4">
+              {t.cal.days.map((d, di) => (
+                <div key={d} className="min-w-0">
+                  <p className="mb-2 text-[0.6rem] font-medium uppercase tracking-[0.08em] text-char/40 rtl:tracking-normal">{d}</p>
+                  <div className="space-y-1.5">
+                    {t.cal.slots.filter((s) => s.day === di).map((s) => (
+                      <div key={s.text} className="slot bg-fog">
+                        <span className={`chip ${CH_COLOR[s.ch] ?? 'bg-char/8 text-char/60'}`}>{s.ch}</span>
+                        <p className="mt-1 text-char/80">{s.text}</p>
+                        <span className={`chip mt-1.5 ${STATE_COLOR[s.state] ?? 'bg-char/8 text-char/60'}`}>{s.state}</span>
                       </div>
-                      <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${statusStyle(p.status)}`}>{tr(p.status)}</span>
-                    </div>
-                    <div className="mt-3 flex gap-2">
-                      <button type="button" onClick={() => openEdit(p)} className="flex items-center gap-1 rounded-lg bg-neutral-100 px-3 py-2 text-sm font-semibold"><PencilSimple size={16} /> {tr('edit')}</button>
-                      {confirmDelete === p.id ? (
-                        <>
-                          <button type="button" onClick={() => { setPosts((ps) => ps.filter((x) => x.id !== p.id)); setConfirmDelete(null) }} className="rounded-lg bg-red-700 px-3 py-2 text-sm font-semibold text-white">{tr('deleteConfirm')}</button>
-                          <button type="button" onClick={() => setConfirmDelete(null)} className="rounded-lg border border-neutral-300 px-3 py-2 text-sm font-semibold">{tr('cancel')}</button>
-                        </>
-                      ) : (
-                        <button type="button" onClick={() => setConfirmDelete(p.id)} aria-label={tr('delete')} className="flex items-center gap-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-semibold text-red-700"><Trash size={16} /> {tr('delete')}</button>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {filtered.length > 0 && dayPosts.length === 0 && (
-              <p className="mt-4 text-sm text-neutral-500">{tr('emptySearchBody')}</p>
-            )}
-          </section>
-        </div>
-      </main>
-
-      <footer className="border-t border-neutral-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6">
-          <p className="text-xs text-neutral-500">{tr('footerNote')}</p>
-          <div className="flex gap-4">
-            <button type="button" onClick={() => setLegal('privacy')} className="text-sm font-medium text-neutral-600 underline">{tr('privacy')}</button>
-            <button type="button" onClick={() => setLegal('terms')} className="text-sm font-medium text-neutral-600 underline">{tr('terms')}</button>
+                    ))}
+                    {di > 1 && (
+                      <div className="rounded-lg border border-dashed border-char/15 px-2 py-3 text-center text-[0.58rem] text-char/35">{t.cal.empty}</div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
+        </div>
+
+        <div className="border-y border-char/10 bg-panel/70">
+          <div className="wrap flex flex-wrap items-center gap-x-7 gap-y-2 py-4">
+            <span className="kicker">{t.channels.label}</span>
+            {t.channels.items.map((c) => (
+              <span key={c} className="text-[0.84rem] text-char/50">{c}</span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* value */}
+      <section className="py-14 md:py-20">
+        <div className="wrap grid gap-8 md:grid-cols-[1fr_1fr] md:gap-16">
+          <div>
+            <p className="kicker">{t.value.label}</p>
+            <h2 className="h2 mt-3 max-w-md">{t.value.title}</h2>
+          </div>
+          <div>
+            <p className="text-[0.97rem] leading-relaxed text-char-soft">{t.value.body}</p>
+            <div className="mt-7 grid grid-cols-3 gap-4">
+              {t.value.items.map((v) => (
+                <div key={v.k} className="border-t border-char/15 pt-3">
+                  <p className="font-display text-[1.5rem] leading-none">{v.v}</p>
+                  <p className="mt-1 text-[0.7rem] leading-snug text-char-soft">{v.k}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* features */}
+      <section id="features" className="border-t border-char/10 bg-panel/60 py-14 md:py-20">
+        <div className="wrap">
+          <div className="max-w-2xl">
+            <p className="kicker">{t.features.label}</p>
+            <h2 className="h2 mt-3">{t.features.title}</h2>
+          </div>
+          <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {t.features.items.map((f, i) => (
+              <div key={f.name} className="rounded-xl border border-char/8 bg-white p-5">
+                <span className="font-mono text-[0.62rem] text-char/30">{String(i + 1).padStart(2, '0')}</span>
+                <h3 className="mt-2 text-[1rem] font-medium" style={{ fontFamily: 'inherit' }}>{f.name}</h3>
+                <p className="mt-1.5 text-[0.85rem] leading-relaxed text-char-soft">{f.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* week */}
+      <section id="week" className="py-14 md:py-20">
+        <div className="wrap grid gap-10 md:grid-cols-[0.9fr_1.1fr] md:gap-16">
+          <div>
+            <p className="kicker">{t.week.label}</p>
+            <h2 className="h2 mt-3">{t.week.title}</h2>
+            <p className="mt-4 max-w-sm text-[0.9rem] leading-relaxed text-char-soft">{t.week.note}</p>
+          </div>
+          <div className="panel divide-y divide-char/8 overflow-hidden">
+            {t.week.rows.map((r) => (
+              <div key={r.ch} className="flex items-start gap-4 p-4">
+                <span className={`chip shrink-0 ${CH_COLOR[r.ch] ?? 'bg-char/8 text-char/60'}`}>{r.ch}</span>
+                <div className="min-w-0">
+                  <p className="text-[0.9rem] font-medium">{r.n}</p>
+                  <p className="mt-0.5 text-[0.83rem] leading-relaxed text-char-soft">{r.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* how */}
+      <section className="border-t border-char/10 bg-char py-14 text-white md:py-20">
+        <div className="wrap">
+          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="kicker !text-lime">{t.how.label}</p>
+              <h2 className="h2 mt-3">{t.how.title}</h2>
+            </div>
+          </div>
+          <div className="mt-9 grid gap-8 md:grid-cols-3 md:gap-10">
+            {t.how.steps.map((s) => (
+              <div key={s.n} className="border-t border-white/20 pt-4">
+                <span className="font-display text-[0.8rem] text-lime">{s.n}</span>
+                <h3 className="mt-2 text-[1.05rem] font-medium" style={{ fontFamily: 'inherit' }}>{s.name}</h3>
+                <p className="mt-1.5 text-[0.86rem] leading-relaxed text-white/60">{s.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* quote */}
+      <section className="py-14 md:py-16">
+        <div className="wrap max-w-3xl">
+          <p className="font-display text-[1.4rem] leading-snug md:text-[1.85rem]">“{t.quote.quote}”</p>
+          <p className="mt-4 text-[0.72rem] uppercase tracking-[0.14em] text-char/45 rtl:tracking-normal">{t.quote.name} · {t.quote.role}</p>
+        </div>
+      </section>
+
+      {/* pricing */}
+      <section id="pricing" className="border-t border-char/10 bg-panel/60 py-14 md:py-20">
+        <div className="wrap">
+          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="kicker">{t.pricing.label}</p>
+              <h2 className="h2 mt-3">{t.pricing.title}</h2>
+            </div>
+          </div>
+          <div className="mt-9 grid gap-4 md:grid-cols-3">
+            {t.pricing.plans.map((p) => (
+              <div key={p.name} className={`flex flex-col rounded-xl border bg-white p-6 ${p.featured ? 'border-violet shadow-[0_24px_60px_-45px_rgba(109,74,255,0.8)]' : 'border-char/10'}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-[1rem] font-medium" style={{ fontFamily: 'inherit' }}>{p.name}</h3>
+                  {p.featured && <span className="chip bg-violet-soft text-violet">{t.pricing.featured}</span>}
+                </div>
+                <p className="mt-4 flex items-baseline gap-1.5">
+                  <span className="font-display text-[2.1rem] leading-none">{p.price}</span>
+                  <span className="text-[0.72rem] text-char-soft">{p.unit}</span>
+                </p>
+                <p className="mt-2.5 text-[0.85rem] leading-relaxed text-char-soft">{p.desc}</p>
+                <ul className="mt-4 flex-1 space-y-2">
+                  {p.features.map((f) => (
+                    <li key={f} className="flex gap-2 text-[0.84rem] text-char/75">
+                      <span className="mt-[0.4rem] h-[4px] w-[4px] shrink-0 rounded-full bg-violet" />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                <button className={`btn mt-5 w-full ${p.featured ? 'btn-violet' : 'btn-outline'}`}>{p.cta}</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* cta */}
+      <section className="bg-lime py-12 md:py-14">
+        <div className="wrap flex flex-col items-start justify-between gap-5 md:flex-row md:items-center">
+          <div>
+            <h2 className="h2 max-w-xl text-[#1b2410]">{t.cta.title}</h2>
+            <p className="mt-2 max-w-lg text-[0.9rem] text-[#2f3c1c]">{t.cta.body}</p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-3">
+            <a href="#pricing" className="btn btn-violet">{t.cta.button}<Arrow /></a>
+            <a href="#pricing" className="btn bg-white/70 text-char hover:bg-white">{t.cta.secondary}</a>
+          </div>
+        </div>
+      </section>
+
+      <footer className="bg-char py-12 text-white/70">
+        <div className="wrap grid gap-10 md:grid-cols-[1.7fr_1fr_1fr]">
+          <div>
+            <p className="font-display text-[1.1rem] text-white">{t.brand}</p>
+            <p className="mt-2 max-w-xs text-[0.84rem] leading-relaxed">{t.footer.tag}</p>
+          </div>
+          <div>
+            <p className="text-[0.62rem] uppercase tracking-[0.18em] text-white/40 rtl:tracking-normal">{t.footer.product}</p>
+            <ul className="mt-3 space-y-2 text-[0.85rem]">
+              <li><a href="#week" className="transition hover:text-white">{t.nav.plan}</a></li>
+              <li><a href="#features" className="transition hover:text-white">{t.nav.features}</a></li>
+              <li><a href="#pricing" className="transition hover:text-white">{t.nav.pricing}</a></li>
+            </ul>
+          </div>
+          <div>
+            <p className="text-[0.62rem] uppercase tracking-[0.18em] text-white/40 rtl:tracking-normal">{t.footer.legal}</p>
+            <ul className="mt-3 space-y-2 text-[0.85rem]">
+              <li><button onClick={() => setLegal('privacy')} className="transition hover:text-white">{t.footer.privacy}</button></li>
+              <li><button onClick={() => setLegal('terms')} className="transition hover:text-white">{t.footer.terms}</button></li>
+            </ul>
+          </div>
+        </div>
+        <div className="wrap mt-10 flex flex-col gap-2 border-t border-white/12 pt-5 text-[0.72rem] text-white/40 md:flex-row md:items-center md:justify-between">
+          <p>{t.footer.rights}</p>
+          <p className="max-w-xl md:text-end">{t.footer.note}</p>
         </div>
       </footer>
 
-      {formOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center" role="dialog" aria-modal="true" aria-label={editing ? tr('editPost') : tr('newPost')}>
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold">{editing ? tr('editPost') : tr('newPost')}</h2>
-              <button type="button" onClick={() => setFormOpen(false)} aria-label={tr('close')} className="rounded-lg p-2 hover:bg-neutral-100"><X size={18} /></button>
-            </div>
-            <div className="mt-4 space-y-4">
-              <div>
-                <label htmlFor="cp-title" className="text-sm font-medium">{tr('title')}</label>
-                <input id="cp-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tr('titlePlaceholder')} className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base" />
-                {error && <p className="mt-1 text-sm text-red-700">{error}</p>}
-              </div>
-              <div>
-                <label htmlFor="cp-caption" className="text-sm font-medium">{tr('caption')}</label>
-                <textarea id="cp-caption" value={caption} onChange={(e) => setCaption(e.target.value)} rows={3} placeholder={tr('captionPlaceholder')} className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base" />
-              </div>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div>
-                  <label htmlFor="cp-platform" className="text-sm font-medium">{tr('platform')}</label>
-                  <select id="cp-platform" value={fPlatform} onChange={(e) => setFPlatform(e.target.value)} className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base">
-                    {PLATFORMS.map((p) => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="cp-status" className="text-sm font-medium">{tr('status')}</label>
-                  <select id="cp-status" value={fStatus} onChange={(e) => setFStatus(e.target.value as Status)} className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base">
-                    {STATUSES.map((s) => <option key={s} value={s}>{tr(s)}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="cp-date" className="text-sm font-medium">{tr('date')}</label>
-                  <input id="cp-date" type="date" value={fDate} onChange={(e) => setFDate(e.target.value)} className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base" />
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <button type="button" onClick={savePost} className="flex-1 rounded-xl bg-[#0F766E] px-3 py-2 text-base font-semibold text-white">{editing ? tr('save') : tr('create')}</button>
-                <button type="button" onClick={() => setFormOpen(false)} className="rounded-xl border border-neutral-300 px-3 py-2 text-base font-semibold">{tr('cancel')}</button>
-              </div>
-            </div>
+      {cookie && (
+        <div className="fixed inset-x-3 bottom-3 z-40 rounded-xl border border-char/12 bg-white p-4 shadow-2xl md:inset-x-auto md:end-6 md:bottom-6 md:max-w-sm">
+          <p className="text-[0.83rem] leading-relaxed text-char-soft">{t.cookie.text}</p>
+          <div className="mt-3 flex items-center gap-4">
+            <button onClick={dismiss} className="btn btn-violet !px-4 !py-2 text-[0.78rem]">{t.cookie.accept}</button>
+            <button onClick={() => setLegal('privacy')} className="text-[0.76rem] text-char-soft underline underline-offset-4">{t.cookie.more}</button>
           </div>
         </div>
       )}
 
       {legal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-xl font-semibold">{tr(legal)}</h2>
-              <button type="button" onClick={() => setLegal(null)} aria-label={tr('close')} className="rounded-lg p-2 hover:bg-neutral-100"><X size={18} /></button>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-char/70 p-0 md:items-center md:p-6" role="dialog" aria-modal="true" onClick={() => setLegal(null)}>
+          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-t-xl bg-white p-6 md:rounded-xl md:p-8" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-6">
+              <h2 className="font-display text-[1.5rem]">{t.legal[legal].title}</h2>
+              <button onClick={() => setLegal(null)} className="text-[0.68rem] uppercase tracking-[0.14em] text-char-soft rtl:tracking-normal">{t.legal.close}</button>
             </div>
-            <p className="mt-4 text-base leading-6 text-neutral-600">{tr(legal === 'privacy' ? 'privacyText' : 'termsText')}</p>
+            <div className="mt-4 space-y-3">
+              {t.legal[legal].body.map((p, i) => (
+                <p key={i} className="text-[0.88rem] leading-relaxed text-char-soft">{p}</p>
+              ))}
+            </div>
           </div>
         </div>
       )}

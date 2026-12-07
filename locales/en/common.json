@@ -1,1 +1,114 @@
-{"addPost":"Add post","allPlatforms":"All platforms","allStatuses":"All statuses","appName":"Planpost","appTagline":"Plan your content week by week","arabic":"العربية","calendar":"Calendar","cancel":"Cancel","caption":"Caption","captionPlaceholder":"Write the post text","clearFilters":"Clear filters","close":"Close","content":"Content","create":"Create","date":"Date","delete":"Delete","deleteConfirm":"Delete this post?","demoLabel":"Demo data","demoNote":"Sample posts are included so you can try the planner. Edit or delete them, or add your own.","draft":"Draft","edit":"Edit","editPost":"Edit post","emptyBody":"Add your first post and it will appear on the calendar.","emptySearchBody":"Try a different word, or clear the filters.","emptySearchTitle":"No posts match this search","emptyTitle":"No posts here yet","english":"English","filter":"Filter","footerNote":"Your plan stays in this browser only.","idea":"Idea","ideas":"Ideas","language":"Language","menu":"Menu","newPost":"New post","nextMonth":"Next month","noPostsDay":"No posts on this day","platform":"Platform","prevMonth":"Previous month","privacy":"Privacy","privacyText":"Planpost stores your content only in your browser local storage. Nothing is sent to a server.","publish":"Publish","published":"Published","save":"Save","saved":"Saved","schedule":"Schedule","scheduled":"Scheduled","searchPlaceholder":"Search posts","skipToContent":"Skip to content","statsDraft":"Drafts","statsIdeas":"Ideas","statsPublished":"Published","statsScheduled":"Scheduled","statsTotal":"Total posts","status":"Status","terms":"Terms","termsText":"Planpost is a planning tool. Publishing happens on each platform itself.","title":"Title","titlePlaceholder":"Post title","titleRequired":"Add a title before saving."}
+{
+  "meta": {
+    "title": "Weekcase | A content planner that fills the week, not the feed",
+    "description": "Weekcase plans a week of posts across four channels from one idea, with a calendar you can actually keep. Draft, schedule, reuse."
+  },
+  "brand": "Weekcase",
+  "nav": { "skip": "Skip to content", "plan": "The week", "features": "Features", "pricing": "Pricing", "start": "Plan a week", "language": "Language" },
+  "hero": {
+    "kicker": "Content planning",
+    "title1": "One idea in.",
+    "title2": "A week of posts",
+    "title3": "out, on time.",
+    "lead": "Weekcase takes what you already know about your business and lays out a week across Instagram, LinkedIn, email and your blog. Drafts you can edit, a calendar you can keep, and nothing posted twice.",
+    "cta": "Plan my week",
+    "secondary": "See a sample week",
+    "note": "Free for one channel. No card.",
+    "badge": "This week · 7 of 9 slots filled"
+  },
+  "cal": {
+    "days": ["Mon", "Tue", "Wed", "Thu", "Fri"],
+    "slots": [
+      { "day": 0, "ch": "Instagram", "text": "The three things we check before a repair", "state": "Drafted" },
+      { "day": 0, "ch": "LinkedIn", "text": "What a 40% no-show rate taught us", "state": "Scheduled" },
+      { "day": 1, "ch": "Email", "text": "A short note: two slots left this week", "state": "Scheduled" },
+      { "day": 1, "ch": "Blog", "text": "How to tell a repair from a replacement", "state": "Drafted" },
+      { "day": 2, "ch": "Instagram", "text": "Before and after: a 2014 machine", "state": "Scheduled" },
+      { "day": 3, "ch": "LinkedIn", "text": "Hiring one more technician", "state": "Drafted" },
+      { "day": 4, "ch": "Instagram", "text": "Friday: the workshop at 7am", "state": "Idea" }
+    ],
+    "empty": "Open slot",
+    "idea": "Add idea"
+  },
+  "channels": { "label": "Plans for", "items": ["Instagram", "LinkedIn", "Email", "Blog", "Facebook", "TikTok"] },
+  "value": {
+    "label": "Why a week",
+    "title": "A month of content fails on a Tuesday.",
+    "body": "Big calendars get abandoned in week two. Weekcase plans seven days at a time, from what actually happened in your business this week, so the plan survives contact with a busy Wednesday.",
+    "items": [
+      { "v": "7", "k": "days planned at a time" },
+      { "v": "4", "k": "channels from one idea" },
+      { "v": "12 min", "k": "median planning session" }
+    ]
+  },
+  "features": {
+    "label": "Features",
+    "title": "Built for the person who also runs the shop.",
+    "items": [
+      { "name": "One idea, four shapes", "desc": "A single thought becomes a caption, a longer post, an email and an outline, each written for its channel rather than copy-pasted." },
+      { "name": "A calendar that fits on one screen", "desc": "Five days, nine slots, drag to move. No infinite backlog you will never clear." },
+      { "name": "Reuse on purpose", "desc": "Anything older than a month can come back rewritten, so good posts are not posted once and forgotten." },
+      { "name": "Drafts in your voice", "desc": "Paste three posts you like and it keeps your sentence length, your punctuation and the words you actually use." },
+      { "name": "Nothing goes out twice", "desc": "The planner remembers what was published where and warns you before you repeat a photo or a hook." },
+      { "name": "Arabic and English", "desc": "Plan in either language, or both, with the direction and the hashtags handled." }
+    ]
+  },
+  "week": {
+    "label": "A sample week",
+    "title": "What a filled week looks like.",
+    "note": "Seven posts, four channels, one planning session. Every draft is editable before it is scheduled.",
+    "rows": [
+      { "ch": "Instagram", "n": "3 posts", "desc": "Two photos from the workshop, one carousel of tips." },
+      { "ch": "LinkedIn", "n": "2 posts", "desc": "One lesson from a hard month, one hiring note." },
+      { "ch": "Email", "n": "1 send", "desc": "A short note with the week's open slots." },
+      { "ch": "Blog", "n": "1 outline", "desc": "A 900-word piece on repair versus replacement." }
+    ]
+  },
+  "how": {
+    "label": "How it works",
+    "title": "Three steps, twelve minutes.",
+    "steps": [
+      { "n": "01", "name": "Tell it what happened", "desc": "Three lines about your week: a job, a problem, something a customer asked." },
+      { "n": "02", "name": "Pick the shape", "desc": "It offers a week of slots and you keep, swap or drop each one." },
+      { "n": "03", "name": "Edit and schedule", "desc": "Fix the wording, set the times, and the calendar is done until next Monday." }
+    ]
+  },
+  "pricing": {
+    "label": "Pricing",
+    "title": "Priced per week, not per seat.",
+    "plans": [
+      { "name": "One channel", "price": "0", "unit": "free", "desc": "For trying it on a single account.", "features": ["One channel", "One week at a time", "Drafts and calendar"], "cta": "Start free", "featured": false },
+      { "name": "Full week", "price": "320", "unit": "EGP / month", "desc": "Four channels, every week.", "features": ["Four channels", "Unlimited weeks", "Voice matching", "Repeat warnings"], "cta": "Plan my week", "featured": true },
+      { "name": "Studio", "price": "900", "unit": "EGP / month", "desc": "For agencies running several clients.", "features": ["Five brands", "Shared calendar", "Approval step", "Arabic and English"], "cta": "Talk to us", "featured": false }
+    ],
+    "featured": "Most chosen"
+  },
+  "quote": {
+    "quote": "We stopped posting for two weeks, then came back to a plan that took twelve minutes and lasted until Friday. That has never happened before.",
+    "name": "Hala R.",
+    "role": "Owner, a repair shop in Maadi"
+  },
+  "cta": {
+    "title": "Next Monday starts now.",
+    "body": "Tell it three things about your week and see what a full calendar looks like before you pay anything.",
+    "button": "Plan my week",
+    "secondary": "See pricing"
+  },
+  "footer": {
+    "tag": "A weekly content planner for small businesses.",
+    "product": "Product",
+    "legal": "Legal",
+    "guide": "Planning guide",
+    "about": "About",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "rights": "© 2026 Weekcase. All rights reserved.",
+    "note": "A demonstration site. Weekcase is not a real product; the calendar, brands, prices and review are invented."
+  },
+  "cookie": { "text": "One preference is stored on your device: the language you chose.", "accept": "Got it", "more": "Privacy" },
+  "legal": {
+    "close": "Close",
+    "privacy": { "title": "Privacy", "body": ["This is a demonstration website. Nothing is planned or scheduled, and the buttons do not create an account.", "Your browser stores two values: the chosen language and whether you dismissed the notice at the bottom of the page.", "No analytics or advertising scripts are loaded. The only external request is to Google Fonts.", "A real version would keep your drafts private to your account."] },
+    "terms": { "title": "Terms", "body": ["The product, the sample week, the brands, the prices and the review are invented for demonstration.", "Nothing here is an offer of service or a chargeable price.", "The layout and code may be reused for demonstration."] }
+  }
+}
